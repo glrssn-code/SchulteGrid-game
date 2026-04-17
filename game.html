@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数字点击挑战</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            min-height: 100vh;
+            background:
+                radial-gradient(ellipse at 30% 20%, rgba(60, 40, 20, 0.4) 0%, transparent 50%),
+                radial-gradient(ellipse at 70% 80%, rgba(40, 30, 60, 0.4) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, #2c2c3c 0%, #1a1a24 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Georgia', serif;
+            color: #fff;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.06'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            right: -50%;
+            bottom: -50%;
+            background: radial-gradient(ellipse at center, transparent 0%, rgba(0,0,0,0.3) 100%);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .container {
+            display: flex;
+            gap: 40px;
+            position: relative;
+            z-index: 10;
+            justify-content: space-between;
+            width: 100%;
+            padding: 0 20px;
+        }
+
+        .game-frame {
+            background: linear-gradient(145deg, #5c4033, #3e2a1f);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow:
+                inset 0 2px 4px rgba(255,255,255,0.1),
+                0 10px 40px rgba(0,0,0,0.5),
+                0 0 0 8px #2a1a10,
+                0 0 0 12px #1a0f08;
+            position: relative;
+        }
+
+        .game-frame::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E");
+            border-radius: 20px;
+            pointer-events: none;
+        }
+
+        h1 {
+            font-size: 36px;
+            text-align: center;
+            margin-bottom: 15px;
+            color: #f4e4c1;
+            text-shadow:
+                0 2px 4px rgba(0,0,0,0.5),
+                0 0 30px rgba(255,200,100,0.3);
+            letter-spacing: 4px;
+        }
+
+        #info {
+            font-size: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            color: #f4e4c1;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+
+        #grid-container {
+            background: linear-gradient(145deg, #1e5631, #143d22);
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow:
+                inset 0 4px 8px rgba(0,0,0,0.4),
+                inset 0 -2px 4px rgba(255,255,255,0.05),
+                0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        #grid {
+            display: grid;
+            grid-template-columns: repeat(5, 80px);
+            grid-template-rows: repeat(5, 80px);
+            gap: 8px;
+        }
+
+        .cell {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(145deg, #ffffff, #f0f0f0);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 52px;
+            font-weight: bold;
+            font-family: 'Georgia', serif;
+            color: #3a2a1a;
+            cursor: pointer;
+            user-select: none;
+            text-shadow: 0 1px 1px rgba(255,255,255,0.8);
+            box-shadow:
+                0 6px 0 #c0b8a8,
+                0 8px 4px rgba(0,0,0,0.3),
+                inset 0 2px 3px rgba(255,255,255,1),
+                inset 0 -2px 3px rgba(0,0,0,0.05);
+            transition: all 0.08s ease;
+            position: relative;
+        }
+
+        .cell::before {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            right: 3px;
+            bottom: 3px;
+            border-radius: 8px;
+            background: linear-gradient(145deg, rgba(255,255,255,0.8), transparent);
+            pointer-events: none;
+        }
+
+        .cell:hover {
+            background: linear-gradient(145deg, #ffffff, #f5f5f5);
+            transform: translateY(-2px);
+            box-shadow:
+                0 8px 0 #a89070,
+                0 10px 6px rgba(0,0,0,0.3),
+                inset 0 2px 3px rgba(255,255,255,0.9),
+                inset 0 -2px 3px rgba(0,0,0,0.1);
+        }
+
+        .cell:active {
+            transform: translateY(4px);
+            box-shadow:
+                0 2px 0 #a89070,
+                0 3px 2px rgba(0,0,0,0.3),
+                inset 0 2px 3px rgba(0,0,0,0.1),
+                inset 0 -1px 2px rgba(255,255,255,0.5);
+        }
+
+        .cell.wrong {
+            animation: wrong-shake 0.4s ease;
+        }
+
+        @keyframes wrong-shake {
+            0% { background: linear-gradient(145deg, #ffcccc, #ff9999); transform: translateX(0); }
+            20% { background: linear-gradient(145deg, #ff9999, #ff6666); transform: translateX(-4px); }
+            40% { background: linear-gradient(145deg, #ff6666, #ff4444); transform: translateX(4px); }
+            60% { background: linear-gradient(145deg, #ff4444, #ff6666); transform: translateX(-4px); }
+            80% { background: linear-gradient(145deg, #ff6666, #ff9999); transform: translateX(0); }
+            100% { background: linear-gradient(145deg, #ffffff, #f0f0f0); transform: translateX(0); }
+        }
+
+        #message {
+            margin-top: 20px;
+            font-size: 26px;
+            color: #ffd700;
+            text-align: center;
+            text-shadow:
+                0 2px 4px rgba(0,0,0,0.5),
+                0 0 20px rgba(255,215,0,0.5);
+        }
+
+        button {
+            margin-top: 25px;
+            padding: 14px 40px;
+            font-size: 20px;
+            font-family: 'Georgia', serif;
+            background: linear-gradient(145deg, #c0392b, #922b21);
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            cursor: pointer;
+            text-shadow: 0 2px 3px rgba(0,0,0,0.4);
+            box-shadow:
+                0 6px 0 #641e16,
+                0 8px 6px rgba(0,0,0,0.3),
+                inset 0 2px 3px rgba(255,255,255,0.2);
+            transition: all 0.1s ease;
+            letter-spacing: 2px;
+        }
+
+        button:hover {
+            background: linear-gradient(145deg, #e74c3c, #a93226);
+            transform: translateY(-2px);
+            box-shadow:
+                0 8px 0 #641e16,
+                0 10px 8px rgba(0,0,0,0.3),
+                inset 0 2px 3px rgba(255,255,255,0.2);
+        }
+
+        button:active {
+            box-shadow:
+                0 2px 0 #641e16,
+                0 3px 4px rgba(0,0,0,0.3),
+                inset 0 2px 3px rgba(0,0,0,0.2);
+        }
+
+        .leaderboard-frame {
+            background: linear-gradient(145deg, #5c4033, #3e2a1f);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow:
+                inset 0 2px 4px rgba(255,255,255,0.1),
+                0 10px 40px rgba(0,0,0,0.5),
+                0 0 0 8px #2a1a10,
+                0 0 0 12px #1a0f08;
+            width: 260px;
+            position: relative;
+        }
+
+        .leaderboard-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 15px;
+            justify-content: center;
+        }
+
+        .leaderboard-buttons button {
+            padding: 8px 12px;
+            font-size: 12px;
+            margin-top: 0;
+        }
+
+        .leaderboard-frame h2 {
+            font-size: 16px;
+            text-align: center;
+            margin-bottom: 10px;
+            color: #f4e4c1;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            letter-spacing: 1px;
+        }
+
+        .leaderboard-list {
+            list-style: none;
+            min-height: 480px;
+        }
+
+        #todayLeaderboard {
+            min-height: 200px;
+        }
+
+        #todayLeaderboard li {
+            padding: 5px 8px;
+            margin-bottom: 3px;
+        }
+
+        #todayLeaderboard li.hist-top1 {
+            background: linear-gradient(145deg, rgba(255, 215, 0, 0.4), rgba(255, 180, 0, 0.2));
+            border: 2px solid #ffd700;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+        }
+
+        #todayLeaderboard li.hist-top2 {
+            background: linear-gradient(145deg, rgba(192, 192, 192, 0.4), rgba(150, 150, 150, 0.2));
+            border: 2px solid #c0c0c0;
+            box-shadow: 0 0 12px rgba(192, 192, 192, 0.3);
+        }
+
+        #todayLeaderboard li.hist-top3 {
+            background: linear-gradient(145deg, rgba(205, 127, 50, 0.4), rgba(180, 100, 30, 0.2));
+            border: 2px solid #cd7f32;
+            box-shadow: 0 0 12px rgba(205, 127, 50, 0.3);
+        }
+
+        #todayLeaderboard li.empty-slot {
+            opacity: 0.4;
+        }
+
+        #todayLeaderboard li.empty-slot .player-icon {
+            background: #666 !important;
+            box-shadow: none !important;
+        }
+
+        .leaderboard-list li {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 8px;
+            margin-bottom: 3px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 5px;
+            font-size: 12px;
+            color: #f4e4c1;
+            gap: 4px;
+        }
+
+        .leaderboard-list li .rank {
+            min-width: 18px;
+        }
+
+        .leaderboard-list li .medal {
+            font-size: 14px;
+            margin-right: 5px;
+        }
+
+        .leaderboard-list li .record-name {
+            flex: 1;
+            text-align: left;
+            min-width: 0;
+        }
+
+        .leaderboard-list li .player-icon {
+            margin-right: 5px;
+        }
+
+        .leaderboard-list li:nth-child(1) {
+            background: linear-gradient(145deg, rgba(255, 215, 0, 0.4), rgba(255, 180, 0, 0.2));
+            border: 2px solid #ffd700;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+            padding: 12px 10px;
+            margin-bottom: 4px;
+        }
+
+        .leaderboard-list li:nth-child(2) {
+            background: linear-gradient(145deg, rgba(192, 192, 192, 0.4), rgba(150, 150, 150, 0.2));
+            border: 2px solid #c0c0c0;
+            box-shadow: 0 0 12px rgba(192, 192, 192, 0.3);
+            padding: 11px 9px;
+            margin-bottom: 3px;
+        }
+
+        .leaderboard-list li:nth-child(3) {
+            background: linear-gradient(145deg, rgba(205, 127, 50, 0.4), rgba(180, 100, 30, 0.2));
+            border: 2px solid #cd7f32;
+            box-shadow: 0 0 12px rgba(205, 127, 50, 0.3);
+            padding: 10px 8px;
+            margin-bottom: 3px;
+        }
+
+        .leaderboard-list li .record-date {
+            width: 100%;
+            text-align: right;
+            font-size: 11px;
+            color: #a89070;
+            margin-top: 2px;
+            margin-left: 0;
+        }
+
+        .rank {
+            font-weight: bold;
+            min-width: 20px;
+        }
+
+        .record-name {
+            color: #fff;
+        }
+
+        .record-time {
+            font-weight: bold;
+            color: #ffd700;
+            min-width: 50px;
+            text-align: center;
+        }
+
+        .player-icon {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .empty-record {
+            text-align: center;
+            color: #a89070;
+            padding: 20px;
+            font-style: italic;
+        }
+
+        .confetti-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+            overflow: hidden;
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            opacity: 0;
+        }
+
+        .confetti.active {
+            animation: confetti-fall 3s ease-out forwards;
+        }
+
+        @keyframes confetti-fall {
+            0% {
+                opacity: 1;
+                transform: translateY(-100px) rotate(0deg);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(100vh) rotate(720deg);
+            }
+        }
+
+        .save-dialog {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, background 0.3s ease;
+        }
+
+        .save-dialog.show {
+            opacity: 1;
+            visibility: visible;
+            background: rgba(0,0,0,0.7);
+        }
+
+        .save-dialog-content {
+            background: linear-gradient(145deg, #5c4033, #3e2a1f);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow:
+                0 0 0 8px #2a1a10,
+                0 0 0 12px #1a0f08;
+            text-align: center;
+        }
+
+        .save-dialog-content h3 {
+            font-size: 24px;
+            color: #ffd700;
+            margin-bottom: 20px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .save-dialog-content p {
+            font-size: 20px;
+            color: #f4e4c1;
+            margin-bottom: 20px;
+        }
+
+        .save-dialog-content input {
+            width: 200px;
+            padding: 12px 15px;
+            font-size: 18px;
+            font-family: 'Georgia', serif;
+            border: none;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 20px;
+            background: #f5f0e6;
+            color: #3a2a1a;
+        }
+
+        .save-dialog-content input::placeholder {
+            color: #a89070;
+        }
+
+        .save-dialog-content button {
+            margin: 0 10px;
+        }
+
+        .color-select {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .color-select label {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            color: #f4e4c1;
+        }
+
+        .color-select input[type="radio"] {
+            display: none;
+        }
+
+        .color-select input[type="radio"]:checked + .color-dot {
+            border: 3px solid #ffd700;
+            transform: scale(1.2);
+        }
+
+        .color-dot {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            transition: all 0.2s ease;
+            box-shadow: 0 0 8px rgba(0,0,0,0.3);
+        }
+
+        .theme-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 40px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .theme-btn {
+            width: 50px;
+            height: 36px;
+            border-radius: 8px;
+            border: 2px solid transparent;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: #8b7355;
+            color: #fff;
+            margin-top: 0;
+            padding: 0;
+            flex-basis: calc(33.33% - 6px);
+        }
+
+        .theme-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .theme-btn.active {
+            border-color: #ffd700;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.6);
+        }
+
+        .theme-btn[data-theme="default"] { background: linear-gradient(145deg, #8b7355, #6b5344); }
+        .theme-btn[data-theme="glass"] { background: linear-gradient(145deg, #88bebe, #5a9a9a); }
+        .theme-btn[data-theme="skeuo"] { background: linear-gradient(145deg, #654321, #3a2a1a); }
+        .theme-btn[data-theme="cartoon"] { background: linear-gradient(145deg, #ff9966, #ff6633); }
+        .theme-btn[data-theme="neon"] { background: linear-gradient(145deg, #9b59b6, #8e44ad); }
+        .theme-btn[data-theme="nature"] { background: linear-gradient(145deg, #27ae60, #1e8449); }
+
+        /* ========== THEME: GLASS (毛玻璃) ========== */
+        body.theme-glass {
+            background:
+                linear-gradient(135deg, rgba(100, 150, 180, 0.4) 0%, rgba(50, 100, 130, 0.3) 100%),
+                linear-gradient(45deg, #2c3e50, #34495e, #2c3e50);
+        }
+
+        body.theme-glass .game-frame,
+        body.theme-glass .leaderboard-frame {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+
+        body.theme-glass .cell {
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        body.theme-glass .cell:hover {
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+        body.theme-glass .cell::before {
+            background: linear-gradient(135deg, rgba(255,255,255,0.5), transparent);
+        }
+
+        body.theme-glass h1, body.theme-glass h2,
+        body.theme-glass #info, body.theme-glass .record-name,
+        body.theme-glass .leaderboard-frame h2 {
+            color: #fff;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+
+        body.theme-glass #grid-container {
+            background: rgba(0, 0, 0, 0.2);
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        body.theme-glass button {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        body.theme-glass .save-dialog-content {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        /* ========== THEME: SKEUOMORPHISM (拟物风) ========== */
+        body.theme-skeuo {
+            background:
+                radial-gradient(ellipse at 30% 20%, rgba(139, 90, 43, 0.4) 0%, transparent 50%),
+                radial-gradient(ellipse at 70% 80%, rgba(90, 60, 30, 0.4) 0%, transparent 50%),
+                linear-gradient(180deg, #3d2914 0%, #2a1a0a 100%);
+        }
+
+        body.theme-skeuo .game-frame,
+        body.theme-skeuo .leaderboard-frame {
+            background: linear-gradient(145deg, #4a3728, #2e1f14);
+            border: none;
+            box-shadow:
+                inset 0 2px 4px rgba(255,255,255,0.1),
+                0 0 0 4px #1a0f08,
+                0 0 0 8px #3d2914,
+                0 15px 40px rgba(0,0,0,0.6);
+        }
+
+        body.theme-skeuo .cell {
+            background: linear-gradient(145deg, #e8dcc8, #c4b8a4);
+            border-radius: 8px;
+            box-shadow:
+                0 4px 0 #8b7355,
+                0 6px 8px rgba(0,0,0,0.4),
+                inset 0 2px 3px rgba(255,255,255,0.9),
+                inset 0 -2px 3px rgba(0,0,0,0.1);
+        }
+
+        body.theme-skeuo .cell:hover {
+            background: linear-gradient(145deg, #f0e6d2, #d4c8b4);
+            transform: translateY(-2px);
+            box-shadow:
+                0 6px 0 #8b7355,
+                0 8px 10px rgba(0,0,0,0.4),
+                inset 0 2px 3px rgba(255,255,255,0.9);
+        }
+
+        body.theme-skeuo .cell:active {
+            transform: translateY(2px);
+            box-shadow:
+                0 2px 0 #8b7355,
+                0 3px 4px rgba(0,0,0,0.4),
+                inset 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        body.theme-skeuo #grid-container {
+            background: linear-gradient(145deg, #1a4d2e, #0d2818);
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.5);
+        }
+
+        body.theme-skeuo button {
+            background: linear-gradient(145deg, #8b4513, #5c2e0a);
+            border-radius: 8px;
+            box-shadow:
+                0 4px 0 #3a1a06,
+                0 6px 8px rgba(0,0,0,0.4),
+                inset 0 2px 3px rgba(255,255,255,0.2);
+        }
+
+        body.theme-skeuo button:hover {
+            background: linear-gradient(145deg, #a0522d, #6b3810);
+        }
+
+        body.theme-skeuo button:active {
+            transform: translateY(2px);
+            box-shadow:
+                0 2px 0 #3a1a06,
+                0 3px 4px rgba(0,0,0,0.4);
+        }
+
+        body.theme-skeuo .save-dialog-content {
+            background: linear-gradient(145deg, #4a3728, #2e1f14);
+            box-shadow: 0 0 0 4px #1a0f08, 0 0 0 8px #3d2914;
+        }
+
+        /* ========== THEME: CARTOON (卡通风) ========== */
+        body.theme-cartoon {
+            background:
+                radial-gradient(circle at 20% 30%, rgba(255, 200, 150, 0.6) 0%, transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(150, 200, 255, 0.5) 0%, transparent 40%),
+                linear-gradient(180deg, #87ceeb 0%, #98d8c8 50%, #7fbc8c 100%);
+        }
+
+        body.theme-cartoon .game-frame,
+        body.theme-cartoon .leaderboard-frame {
+            background: linear-gradient(145deg, #ffe4b5, #ffdab9);
+            border-radius: 25px;
+            border: 4px solid #ff6b6b;
+            box-shadow:
+                0 8px 0 #ff6b6b,
+                0 12px 20px rgba(0,0,0,0.2);
+        }
+
+        body.theme-cartoon .cell {
+            background: linear-gradient(145deg, #fff5ee, #ffe4e1);
+            border-radius: 15px;
+            border: 3px solid #ff9999;
+            box-shadow:
+                0 4px 0 #ff9999,
+                0 6px 10px rgba(0,0,0,0.15);
+        }
+
+        body.theme-cartoon .cell:hover {
+            background: linear-gradient(145deg, #ffffff, #fff0f0);
+            transform: translateY(-3px) scale(1.05);
+            box-shadow:
+                0 7px 0 #ff9999,
+                0 10px 15px rgba(0,0,0,0.2);
+        }
+
+        body.theme-cartoon #grid-container {
+            background: linear-gradient(145deg, #98d8c8, #7fbc8c);
+            border-radius: 20px;
+            border: 3px solid #5fa855;
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.15);
+        }
+
+        body.theme-cartoon button {
+            background: linear-gradient(145deg, #ff6b6b, #ee5a5a);
+            border-radius: 20px;
+            border: 3px solid #ff4757;
+            box-shadow:
+                0 4px 0 #d63031,
+                0 6px 10px rgba(0,0,0,0.2);
+            color: #fff;
+            font-weight: bold;
+        }
+
+        body.theme-cartoon button:hover {
+            background: linear-gradient(145deg, #ff8787, #ff6b6b);
+        }
+
+        body.theme-cartoon .save-dialog-content {
+            background: linear-gradient(145deg, #ffe4b5, #ffdab9);
+            border-radius: 25px;
+            border: 4px solid #ff6b6b;
+        }
+
+        body.theme-cartoon h1, body.theme-cartoon h2 {
+            color: #ff6b6b;
+            text-shadow: 2px 2px 0 #fff, 3px 3px 0 rgba(0,0,0,0.1);
+        }
+
+        /* ========== THEME: NEON (霓虹) ========== */
+        body.theme-neon {
+            background:
+                radial-gradient(ellipse at 50% 50%, rgba(30, 0, 50, 0.8) 0%, #0a0a0f 100%);
+        }
+
+        body.theme-neon .game-frame,
+        body.theme-neon .leaderboard-frame {
+            background: rgba(10, 10, 20, 0.9);
+            border: 2px solid #9b59b6;
+            box-shadow:
+                0 0 20px rgba(155, 89, 182, 0.5),
+                inset 0 0 30px rgba(155, 89, 182, 0.1);
+        }
+
+        body.theme-neon .cell {
+            background: linear-gradient(145deg, #1a1a2e, #16213e);
+            border: 2px solid #e74c3c;
+            box-shadow:
+                0 0 10px rgba(231, 76, 60, 0.5),
+                inset 0 0 10px rgba(231, 76, 60, 0.2);
+        }
+
+        body.theme-neon .cell:hover {
+            background: linear-gradient(145deg, #2d3a5a, #1e2744);
+            box-shadow:
+                0 0 20px rgba(231, 76, 60, 0.8),
+                inset 0 0 15px rgba(231, 76, 60, 0.3);
+            transform: scale(1.05);
+        }
+
+        body.theme-neon #grid-container {
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid #3498db;
+            box-shadow: 0 0 15px rgba(52, 152, 219, 0.5);
+        }
+
+        body.theme-neon button {
+            background: linear-gradient(145deg, #9b59b6, #8e44ad);
+            border: 2px solid #e74c3c;
+            box-shadow: 0 0 15px rgba(155, 89, 182, 0.6);
+            color: #fff;
+        }
+
+        body.theme-neon button:hover {
+            box-shadow: 0 0 25px rgba(155, 89, 182, 1);
+        }
+
+        body.theme-neon h1, body.theme-neon h2 {
+            color: #e74c3c;
+            text-shadow: 0 0 10px rgba(231, 76, 60, 0.8), 0 0 20px rgba(231, 76, 60, 0.5);
+        }
+
+        body.theme-neon #info {
+            color: #3498db;
+            text-shadow: 0 0 10px rgba(52, 152, 219, 0.6);
+        }
+
+        body.theme-neon .save-dialog-content {
+            background: rgba(10, 10, 20, 0.95);
+            border: 2px solid #9b59b6;
+            box-shadow: 0 0 30px rgba(155, 89, 182, 0.6);
+        }
+
+        /* ========== THEME: NATURE (自然) ========== */
+        body.theme-nature {
+            background:
+                radial-gradient(ellipse at 30% 20%, rgba(39, 174, 96, 0.3) 0%, transparent 50%),
+                radial-gradient(ellipse at 70% 80%, rgba(30, 132, 73, 0.3) 0%, transparent 50%),
+                linear-gradient(180deg, #2d5a27 0%, #1e3d1a 50%, #152d12 100%);
+        }
+
+        body.theme-nature .game-frame,
+        body.theme-nature .leaderboard-frame {
+            background: linear-gradient(145deg, #3d7a3d, #2d5a2d);
+            border: 3px solid #8b4513;
+            border-radius: 15px;
+            box-shadow:
+                inset 0 2px 4px rgba(255,255,255,0.1),
+                0 8px 20px rgba(0,0,0,0.4),
+                0 0 0 3px #5a3a1a;
+        }
+
+        body.theme-nature .cell {
+            background: linear-gradient(145deg, #f5f5dc, #e8e4c9);
+            border-radius: 8px;
+            border: 2px solid #8b7355;
+            box-shadow:
+                0 4px 0 #6b5344,
+                0 6px 8px rgba(0,0,0,0.3),
+                inset 0 2px 4px rgba(255,255,255,0.8);
+        }
+
+        body.theme-nature .cell:hover {
+            background: linear-gradient(145deg, #fffff0, #f5f5dc);
+            transform: translateY(-2px);
+            box-shadow:
+                0 6px 0 #6b5344,
+                0 8px 10px rgba(0,0,0,0.3),
+                inset 0 2px 4px rgba(255,255,255,0.9);
+        }
+
+        body.theme-nature #grid-container {
+            background: linear-gradient(145deg, #228b22, #006400);
+            border-radius: 12px;
+            border: 3px solid #32cd32;
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        body.theme-nature button {
+            background: linear-gradient(145deg, #8b4513, #654321);
+            border-radius: 10px;
+            border: 2px solid #a0522d;
+            box-shadow:
+                0 4px 0 #3a2010,
+                0 6px 8px rgba(0,0,0,0.3);
+            color: #f5f5dc;
+        }
+
+        body.theme-nature button:hover {
+            background: linear-gradient(145deg, #a0522d, #8b4513);
+        }
+
+        body.theme-nature .save-dialog-content {
+            background: linear-gradient(145deg, #3d7a3d, #2d5a2d);
+            border: 3px solid #8b4513;
+            box-shadow: 0 0 0 3px #5a3a1a;
+        }
+
+        body.theme-nature h1, body.theme-nature h2 {
+            color: #f5f5dc;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="leaderboard-frame">
+            <h2>总排行榜</h2>
+            <ul class="leaderboard-list" id="leaderboard"></ul>
+            <div class="leaderboard-buttons">
+                <button onclick="exportRecords()">导出</button>
+                <button onclick="importRecords()">导入</button>
+                <input type="file" id="importFile" accept=".json" style="display:none" onchange="handleImport(event)">
+            </div>
+        </div>
+
+        <div class="game-frame">
+            <h1>数字点击挑战</h1>
+            <div id="info">目标: 按顺序点击 1 → 25</div>
+            <div id="grid-container">
+                <div id="grid"></div>
+            </div>
+            <div id="message"></div>
+            <button onclick="init()">重新开始</button>
+        </div>
+
+        <div class="leaderboard-frame">
+            <h2>今日排行</h2>
+            <ul class="leaderboard-list" id="todayLeaderboard"></ul>
+            <div class="theme-buttons">
+                <button class="theme-btn" data-theme="default" title="默认">默认</button>
+                <button class="theme-btn" data-theme="glass" title="毛玻璃">毛</button>
+                <button class="theme-btn" data-theme="skeuo" title="拟物风">拟</button>
+                <button class="theme-btn" data-theme="cartoon" title="卡通风">卡</button>
+                <button class="theme-btn" data-theme="neon" title="霓虹">霓</button>
+                <button class="theme-btn" data-theme="nature" title="自然">自然</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="save-dialog" id="saveDialog">
+        <div class="save-dialog-content">
+            <h3>恭喜！</h3>
+            <p>用时: <span id="finalTime"></span> 秒</p>
+            <input type="text" id="playerName" placeholder="请输入你的名字" maxlength="10">
+            <div class="color-select">
+                <label>
+                    <input type="radio" name="playerColor" value="#b71c1c">
+                    <span class="color-dot" style="background:#b71c1c"></span>
+                    红
+                </label>
+                <label>
+                    <input type="radio" name="playerColor" value="#e65100">
+                    <span class="color-dot" style="background:#e65100"></span>
+                    橙
+                </label>
+                <label>
+                    <input type="radio" name="playerColor" value="#f57f17">
+                    <span class="color-dot" style="background:#f57f17"></span>
+                    黄
+                </label>
+                <label>
+                    <input type="radio" name="playerColor" value="#1b5e20">
+                    <span class="color-dot" style="background:#1b5e20"></span>
+                    绿
+                </label>
+                <label>
+                    <input type="radio" name="playerColor" value="#006064">
+                    <span class="color-dot" style="background:#006064"></span>
+                    青
+                </label>
+                <label>
+                    <input type="radio" name="playerColor" value="#0d47a1" checked>
+                    <span class="color-dot" style="background:#0d47a1"></span>
+                    蓝
+                </label>
+                <label>
+                    <input type="radio" name="playerColor" value="#4a148c">
+                    <span class="color-dot" style="background:#4a148c"></span>
+                    紫
+                </label>
+            </div>
+            <br>
+            <button onclick="saveRecord()">保存</button>
+        </div>
+    </div>
+
+    <div class="confetti-container" id="confettiContainer"></div>
+
+    <script>
+        let current = 1;
+        let startTime = 0;
+        let timerInterval = null;
+        let finalElapsed = 0;
+
+        const STORAGE_KEY = 'numberClickRecords';
+        const MAX_RECORDS = 10;
+
+        const randomNames = [
+            '旋风', '烈焰', '寒冰', '雷霆', '疾风', '破晓', '苍穹', '幽冥',
+            '青龙', '白虎', '玄武', '朱雀', '麒麟', '凤凰', '霸王', '剑圣',
+            '飞龙', '天凤', '地虎', '山鹰', '星尘', '月光', '日光', '风云',
+            '雷电', '雨露', '霜雪', '冰霜', '苍茫', '浩渺', '凌云', '凌霄',
+            '傲雪', '寒霜', '冷月', '孤星', '残月', '落日', '断崖', '飞瀑',
+            '流泉', '幽谷', '永恒', '深渊', '星河', '彗星', '星云', '极光',
+            '云海', '铁牛'
+        ];
+
+        function getRandomName() {
+            return randomNames[Math.floor(Math.random() * randomNames.length)];
+        }
+
+        const colors = [
+            '#b71c1c', // 红
+            '#e65100', // 橙
+            '#f57f17', // 黄
+            '#1b5e20', // 绿
+            '#006064', // 青
+            '#0d47a1', // 蓝
+            '#4a148c', // 紫
+            '#bf9a6a'  // 米黄
+        ];
+
+        function getRandomColor() {
+            return colors[Math.floor(Math.random() * colors.length)];
+        }
+
+        function setCellColor(cell, num) {
+            if (num < 10) {
+                const color = getRandomColor();
+                cell.style.color = color;
+                cell.style.textShadow = `0 1px 2px rgba(0,0,0,0.3), 0 0 8px ${color}`;
+                cell.textContent = num;
+            } else {
+                const useDifferentColors = Math.random() >= 0.5;
+                if (useDifferentColors) {
+                    const color1 = getRandomColor();
+                    const color2 = getRandomColor();
+                    cell.dataset.num = num;
+                    cell.innerHTML = `<span style="color:${color1};text-shadow:0 1px 2px rgba(0,0,0,0.3),0 0 8px ${color1}">${Math.floor(num / 10)}</span><span style="color:${color2};text-shadow:0 1px 2px rgba(0,0,0,0.3),0 0 8px ${color2}">${num % 10}</span>`;
+                } else {
+                    const color = getRandomColor();
+                    cell.style.color = color;
+                    cell.style.textShadow = `0 1px 2px rgba(0,0,0,0.3), 0 0 8px ${color}`;
+                    cell.textContent = num;
+                }
+            }
+        }
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function getRecords() {
+            const data = localStorage.getItem(STORAGE_KEY);
+            return data ? JSON.parse(data) : [];
+        }
+
+        function saveRecords(records) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        }
+
+        function isTopTen(time) {
+            const records = getRecords();
+            if (records.length < MAX_RECORDS) return true;
+            return time < records[records.length - 1].time;
+        }
+
+        function isTodayTopTen(time) {
+            const records = getRecords();
+            const today = new Date();
+            const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+            const todayRecords = records.filter(r => r.date === todayStr).sort((a, b) => a.time - b.time);
+            if (todayRecords.length < 10) return true;
+            if (todayRecords.length === 0) return false;
+            return time < todayRecords[todayRecords.length - 1].time;
+        }
+
+        function addRecord(name, time, color) {
+            const records = getRecords();
+            const now = new Date();
+            const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+            records.push({
+                name: name || '匿名',
+                time: time,
+                date: dateStr,
+                color: color
+            });
+
+            records.sort((a, b) => a.time - b.time);
+            if (records.length > MAX_RECORDS) {
+                records.pop();
+            }
+
+            saveRecords(records);
+            renderLeaderboard();
+        }
+
+        function renderLeaderboard() {
+            const list = document.getElementById('leaderboard');
+            const todayList = document.getElementById('todayLeaderboard');
+            const records = getRecords();
+            const today = new Date();
+            const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+            const todayRecords = records.filter(r => r.date === todayStr).slice(0, 10);
+            const totalRecords = records.slice(0, 10);
+            const top3Records = totalRecords.slice(0, 3);
+
+            // Check if a record is in historical top 3
+            const getHistoricalRank = (record) => {
+                return top3Records.findIndex(r => r.time === record.time && r.name === record.name && r.date === record.date);
+            };
+
+            // Render total leaderboard
+            if (totalRecords.length === 0) {
+                list.innerHTML = '<li class="empty-record">暂无记录</li>';
+            } else {
+                list.innerHTML = totalRecords.map((record, index) => {
+                    const medals = ['🥇', '🥈', '🥉'];
+                    const medal = index < 3 ? `<span class="medal">${medals[index]}</span>` : '';
+                    return `
+                    <li>
+                        <span class="rank">${medal || index + 1}</span>
+                        <span class="player-icon" style="background:${record.color};box-shadow:0 0 6px ${record.color}"></span>
+                        <span class="record-name">${record.name || '无名'}</span>
+                        <span class="record-time">${record.time}s</span>
+                        <span class="record-date">${record.date}</span>
+                    </li>
+                `}).join('');
+            }
+
+            // Render today's leaderboard with equal spacing, no medal styling based on position
+            const emptySlots = 10 - todayRecords.length;
+            const emptyPlaceholders = Array(emptySlots).fill().map((_, i) => `
+                <li class="empty-slot">
+                    <span class="rank">${todayRecords.length + i + 1}</span>
+                    <span class="player-icon empty-icon"></span>
+                    <span class="record-name">-</span>
+                    <span class="record-time">-</span>
+                    <span class="record-date">-</span>
+                </li>
+            `).join('');
+
+            if (todayRecords.length === 0) {
+                todayList.innerHTML = emptyPlaceholders || '<li class="empty-record">暂无记录</li>';
+            } else {
+                todayList.innerHTML = todayRecords.map((record, index) => {
+                    const medals = ['🥇', '🥈', '🥉'];
+                    const histRank = getHistoricalRank(record);
+                    const medal = histRank >= 0 ? `<span class="medal">${medals[histRank]}</span>` : '';
+                    const extraClass = histRank >= 0 ? ` class="hist-top${histRank + 1}"` : '';
+                    return `
+                    <li${extraClass}>
+                        <span class="rank">${medal || index + 1}</span>
+                        <span class="player-icon" style="background:${record.color};box-shadow:0 0 6px ${record.color}"></span>
+                        <span class="record-name">${record.name || '无名'}</span>
+                        <span class="record-time">${record.time}s</span>
+                        <span class="record-date">${record.date}</span>
+                    </li>
+                `}).join('') + emptyPlaceholders;
+            }
+        }
+
+        function init() {
+            current = 1;
+            startTime = 0;
+            document.getElementById('message').textContent = '';
+            document.getElementById('info').textContent = '目标: 按顺序点击 1 → 25';
+
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+
+            const grid = document.getElementById('grid');
+            grid.innerHTML = '';
+
+            const numbers = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+                                     11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+                                     21, 22, 23, 24, 25]);
+
+            numbers.forEach(num => {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.dataset.num = num;
+                setCellColor(cell, num);
+                grid.appendChild(cell);
+            });
+        }
+
+        document.getElementById('grid').addEventListener('mousedown', handleClick);
+
+        function handleClick(e) {
+            const cell = e.target.closest('.cell');
+            if (!cell) return;
+            e.stopPropagation();
+
+            if (!startTime) {
+                startTime = Date.now();
+                timerInterval = setInterval(updateTimer, 10);
+            }
+
+            const num = parseInt(cell.dataset.num);
+
+            if (num === current) {
+                current++;
+
+                if (current > 25) {
+                    clearInterval(timerInterval);
+                    finalElapsed = ((Date.now() - startTime) / 1000).toFixed(2);
+                    document.getElementById('message').textContent = `恭喜！用时: ${finalElapsed} 秒`;
+                    document.getElementById('info').textContent = '已完成！';
+
+                    if (isTopTen(parseFloat(finalElapsed)) || isTodayTopTen(parseFloat(finalElapsed))) {
+                        document.getElementById('finalTime').textContent = finalElapsed;
+                        document.getElementById('saveDialog').classList.add('show');
+                        updateDefaultName();
+                    }
+                }
+            } else {
+                cell.classList.add('wrong');
+                setTimeout(() => cell.classList.remove('wrong'), 300);
+            }
+        }
+
+        function updateTimer() {
+            if (startTime) {
+                const elapsed = ((Date.now() - startTime) / 1000).toFixed(2);
+                document.getElementById('info').textContent =
+                    `进行中... ${elapsed} 秒 | 下一个: ${current}`;
+            }
+        }
+
+        function saveRecord() {
+            const nameInput = document.getElementById('playerName');
+            const name = nameInput.value;
+            const color = document.querySelector('input[name="playerColor"]:checked').value;
+            const time = parseFloat(finalElapsed);
+            const saveDate = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
+
+            document.getElementById('saveDialog').classList.remove('show');
+
+            const records = getRecords();
+            const newRecord = {
+                name: name || '匿名',
+                time: time,
+                date: saveDate,
+                color: color
+            };
+            records.push(newRecord);
+            records.sort((a, b) => a.time - b.time);
+
+            // Keep all records, don't limit to 10 for now - let the display handle filtering
+            saveRecords(records);
+            renderLeaderboard();
+
+            // Trigger confetti for historical top 10
+            const rank = records.findIndex(r => r.time === time && r.name === (name || '匿名') && r.date === saveDate);
+            if (rank >= 0 && rank < 10) {
+                triggerConfetti();
+            }
+        }
+
+        function updateDefaultName() {
+            const nameInput = document.getElementById('playerName');
+            const selectedColor = document.querySelector('input[name="playerColor"]:checked').value;
+            const colorNames = {
+                '#b71c1c': '红色',
+                '#e65100': '橙色',
+                '#f57f17': '黄色',
+                '#1b5e20': '绿色',
+                '#006064': '青色',
+                '#0d47a1': '蓝色',
+                '#4a148c': '紫色'
+            };
+            if (selectedColor === '#0d47a1') {
+                nameInput.value = '不高兴';
+            } else if (selectedColor === '#b71c1c') {
+                nameInput.value = '没头脑';
+            } else {
+                const colorPrefix = colorNames[selectedColor] || '';
+                nameInput.value = colorPrefix + getRandomName();
+            }
+        }
+
+        document.querySelectorAll('input[name="playerColor"]').forEach(radio => {
+            radio.addEventListener('change', updateDefaultName);
+        });
+
+        function exportRecords() {
+            const records = getRecords().slice(0, 10);
+            const dataStr = JSON.stringify(records, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            const now = new Date();
+            const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            a.download = '排行榜备份_' + dateStr + '.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function importRecords() {
+            document.getElementById('importFile').click();
+        }
+
+        function handleImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const records = JSON.parse(e.target.result);
+                    if (Array.isArray(records)) {
+                        console.log('Importing records:', records);
+                        saveRecords(records);
+                        console.log('After save:', getRecords());
+                        renderLeaderboard();
+                        alert('导入成功！共' + records.length + '条记录');
+                    } else {
+                        alert('文件格式不正确');
+                    }
+                } catch (err) {
+                    alert('导入失败：' + err.message);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function triggerConfetti() {
+            const container = document.getElementById('confettiContainer');
+            const colors = ['#ffd700', '#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#ff9ff3', '#54a0ff'];
+
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + '%';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.width = (Math.random() * 10 + 5) + 'px';
+                confetti.style.height = (Math.random() * 10 + 5) + 'px';
+                confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                confetti.style.animationDelay = Math.random() * 0.5 + 's';
+                confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                container.appendChild(confetti);
+
+                setTimeout(() => confetti.classList.add('active'), 10);
+
+                setTimeout(() => confetti.remove(), 4000);
+            }
+        }
+
+        // Theme switching
+        const THEME_KEY = 'gameTheme';
+
+        function setTheme(theme) {
+            document.body.className = theme === 'default' ? '' : 'theme-' + theme;
+            localStorage.setItem(THEME_KEY, theme);
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.theme === theme);
+            });
+        }
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem(THEME_KEY) || 'default';
+            setTheme(savedTheme);
+        }
+
+        document.querySelectorAll('.theme-btn').forEach(btn => {
+            btn.addEventListener('click', () => setTheme(btn.dataset.theme));
+        });
+
+        initTheme();
+        renderLeaderboard();
+        init();
+    </script>
+</body>
+</html>
