@@ -913,6 +913,68 @@
             color: #f5f5dc;
             text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
         }
+
+        /* Champion Animation */
+        @keyframes champion-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(255, 215, 0, 0.6), 0 0 40px rgba(255, 215, 0, 0.4); }
+            50% { box-shadow: 0 0 40px rgba(255, 215, 0, 1), 0 0 80px rgba(255, 215, 0, 0.6); }
+        }
+
+        @keyframes champion-scale {
+            0% { transform: scale(0.5); opacity: 0; }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .champion-card {
+            animation: champion-scale 0.8s ease-out forwards, champion-glow 2s ease-in-out infinite;
+            padding: 20px 40px;
+            background: linear-gradient(145deg, #5c4033, #3e2a1f);
+            border-radius: 15px;
+            border: 3px solid #ffd700;
+        }
+
+        .champion-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            margin: 0 auto 15px;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+        }
+
+        .champion-name {
+            font-size: 28px;
+            color: #ffd700;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            margin-bottom: 10px;
+        }
+
+        .champion-time {
+            font-size: 20px;
+            color: #f4e4c1;
+        }
+
+        .player-order-list {
+            text-align: left;
+            max-height: 200px;
+            overflow-y: auto;
+            margin: 10px 0;
+        }
+
+        .player-order-item {
+            padding: 5px 10px;
+            margin: 3px 0;
+            background: rgba(0,0,0,0.2);
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .player-order-item.current {
+            background: rgba(255, 215, 0, 0.3);
+            border: 1px solid #ffd700;
+        }
     </style>
 </head>
 <body>
@@ -934,13 +996,13 @@
                 <div id="grid"></div>
             </div>
             <div id="message"></div>
-            <button onclick="init()">重新开始</button>
+            <button id="restartBtn" onclick="init()">重新开始</button>
         </div>
 
-        <div class="leaderboard-frame">
-            <h2>今日排行</h2>
+        <div class="leaderboard-frame" id="rightLeaderboard">
+            <h2 id="rightLeaderboardTitle">今日排行</h2>
             <ul class="leaderboard-list" id="todayLeaderboard"></ul>
-            <div class="theme-buttons">
+            <div class="theme-buttons" id="themeButtons">
                 <button class="theme-btn" data-theme="default" title="默认">默认</button>
                 <button class="theme-btn" data-theme="glass" title="毛玻璃">毛</button>
                 <button class="theme-btn" data-theme="skeuo" title="拟物风">拟</button>
@@ -949,6 +1011,131 @@
                 <button class="theme-btn" data-theme="nature" title="自然">自然</button>
             </div>
         </div>
+    </div>
+
+    <button id="competitionBtn" onclick="showCompetitionMode()" style="position:fixed;bottom:20px;right:20px;z-index:50;padding:12px 20px;font-size:14px;margin-top:0;">比赛模式</button>
+    <button id="championsBtn" onclick="showChampionsHistory()" style="position:fixed;bottom:20px;right:150px;z-index:50;padding:12px 20px;font-size:14px;margin-top:0;">历史冠军</button>
+    <button id="backToTodayBtn" onclick="showTodayRanking()" style="position:fixed;bottom:20px;right:330px;z-index:50;padding:12px 20px;font-size:14px;margin-top:0;display:none;">今日排行</button>
+
+    <!-- Champions History Dialog -->
+    <div class="save-dialog" id="championsDialog">
+        <div class="save-dialog-content" style="max-width:900px;width:95vw;max-height:85vh;overflow-y:auto;">
+            <h3>🏆 历史冠军榜 🏆</h3>
+            <div id="championsList" style="text-align:left;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;"></div>
+            <br>
+            <button onclick="closeChampionsDialog()">关闭</button>
+        </div>
+    </div>
+
+    <!-- Competition Setup Dialog -->
+    <div class="save-dialog" id="competitionSetupDialog">
+        <div class="save-dialog-content">
+            <h3>比赛模式</h3>
+            <p>设定参赛人数 (1-10)</p>
+            <input type="number" id="playerCountInput" min="1" max="10" value="10" style="width:100px;">
+            <br><br>
+            <button onclick="startPlayerRegistration()">下一步</button>
+        </div>
+    </div>
+
+    <!-- Player Registration Dialog -->
+    <div class="save-dialog" id="playerRegDialog">
+        <div class="save-dialog-content">
+            <h3>选手注册</h3>
+            <p>第 <span id="regPlayerNum">1</span> / <span id="regTotalPlayers">4</span> 位选手</p>
+            <input type="text" id="regPlayerName" placeholder="请输入名字" maxlength="10" style="display:block;margin:0 auto 15px;">
+            <div class="color-select" id="regColorSelect">
+                <label>
+                    <input type="radio" name="regPlayerColor" value="#b71c1c">
+                    <span class="color-dot" style="background:#b71c1c"></span>
+                    红
+                </label>
+                <label>
+                    <input type="radio" name="regPlayerColor" value="#e65100">
+                    <span class="color-dot" style="background:#e65100"></span>
+                    橙
+                </label>
+                <label>
+                    <input type="radio" name="regPlayerColor" value="#f57f17">
+                    <span class="color-dot" style="background:#f57f17"></span>
+                    黄
+                </label>
+                <label>
+                    <input type="radio" name="regPlayerColor" value="#1b5e20">
+                    <span class="color-dot" style="background:#1b5e20"></span>
+                    绿
+                </label>
+                <label>
+                    <input type="radio" name="regPlayerColor" value="#006064">
+                    <span class="color-dot" style="background:#006064"></span>
+                    青
+                </label>
+                <label>
+                    <input type="radio" name="regPlayerColor" value="#0d47a1" checked>
+                    <span class="color-dot" style="background:#0d47a1"></span>
+                    蓝
+                </label>
+                <label>
+                    <input type="radio" name="regPlayerColor" value="#4a148c">
+                    <span class="color-dot" style="background:#4a148c"></span>
+                    紫
+                </label>
+            </div>
+            <br>
+            <button onclick="confirmPlayerRegistration()">确定</button>
+        </div>
+    </div>
+
+    <!-- Player Order Dialog -->
+    <div class="save-dialog" id="playerOrderDialog">
+        <div class="save-dialog-content">
+            <h3 id="playerOrderTitle">第 1 轮出场顺序</h3>
+            <p style="font-size:14px;color:#a89070;margin-bottom:15px;">点击选手可调整顺序</p>
+            <div id="playerOrderList" style="max-height:300px;overflow-y:auto;margin-bottom:15px;"></div>
+            <button onclick="shufflePlayerOrder()">刷新顺序</button>
+            <button onclick="confirmPlayerOrder()">确定开始</button>
+        </div>
+    </div>
+
+    <!-- Round Result Dialog -->
+    <div class="save-dialog" id="roundResultDialog">
+        <div class="save-dialog-content">
+            <h3 id="roundResultTitle">第 1 轮结束</h3>
+            <p id="roundResultMessage" style="font-size:16px;margin-bottom:15px;"></p>
+            <p style="font-size:18px;color:#ffd700;">本轮用时: <span id="roundPlayerTime">0</span> 秒</p>
+            <p id="roundPlayerInfo" style="font-size:16px;margin-top:10px;"></p>
+            <br>
+            <button onclick="roundResultRestart()">重新开始</button>
+            <button onclick="roundResultConfirm()">确定成绩</button>
+        </div>
+    </div>
+
+    <!-- Elimination Dialog -->
+    <div class="save-dialog" id="eliminationDialog">
+        <div class="save-dialog-content">
+            <h3 id="eliminationTitle">设定淘汰人数</h3>
+            <p id="eliminationPrompt">当前 <span id="currentPlayers">4</span> 人，设定淘汰人数 (1-<span id="maxElimination">3</span>)</p>
+            <input type="number" id="eliminationInput" min="1" max="3" value="1" style="width:100px;">
+            <br><br>
+            <button onclick="confirmElimination()">确定</button>
+        </div>
+    </div>
+
+    <!-- Champion Dialog -->
+    <div class="save-dialog" id="championDialog">
+        <div class="save-dialog-content">
+            <h3 id="championTitle">🏆 冠军诞生！ 🏆</h3>
+            <div id="championDisplay" style="margin:20px 0;"></div>
+            <br>
+            <button onclick="newCompetition()">新比赛</button>
+            <button onclick="closeChampionDialog()">关闭</button>
+        </div>
+    </div>
+
+    <!-- Current Player Info Bar -->
+    <div id="currentPlayerBar" style="display:none;position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:100;background:linear-gradient(145deg,#5c4033,#3e2a1f);padding:10px 30px;border-radius:15px;box-shadow:0 4px 15px rgba(0,0,0,0.5);text-align:center;">
+        <span id="currentPlayerText" style="font-size:20px;color:#ffd700;text-shadow:0 2px 4px rgba(0,0,0,0.5);"></span>
+        <button id="refreshGridBtn" onclick="refreshCompetitionGrid()" style="margin-left:15px;padding:5px 15px;font-size:14px;margin-top:0;background:linear-gradient(145deg,#c0392b,#922b21);color:#fff;border:none;border-radius:5px;cursor:pointer;">刷新棋盘</button>
     </div>
 
     <div class="save-dialog" id="saveDialog">
@@ -1008,6 +1195,16 @@
 
         const STORAGE_KEY = 'numberClickRecords';
         const MAX_RECORDS = 10;
+
+        // Competition mode variables
+        let isCompetitionMode = false;
+        let competitionPlayers = []; // {name, color, time, eliminated}
+        let currentRound = 1;
+        let currentPlayerIndex = 0;
+        let playerResults = []; // [{name, color, time}]
+        let gameRoundResults = []; // All rounds' results
+        let isFirstRound = true;
+        let pendingElimination = 0;
 
         const randomNames = [
             '旋风', '烈焰', '寒冰', '雷霆', '疾风', '破晓', '苍穹', '幽冥',
@@ -1214,6 +1411,13 @@
             if (!cell) return;
             e.stopPropagation();
 
+            // Competition mode handler
+            if (isCompetitionMode) {
+                competitionHandleClick(e);
+                return;
+            }
+
+            // Normal mode handler
             if (!startTime) {
                 startTime = Date.now();
                 timerInterval = setInterval(updateTimer, 10);
@@ -1306,9 +1510,65 @@
             radio.addEventListener('change', updateDefaultName);
         });
 
+        document.querySelectorAll('input[name="regPlayerColor"]').forEach(radio => {
+            radio.addEventListener('change', updateRegDefaultName);
+        });
+
         function exportRecords() {
             const records = getRecords().slice(0, 10);
-            const dataStr = JSON.stringify(records, null, 2);
+            const champions = getChampions();
+            const fastest = getFastestRecords();
+
+            // Build fastest map for quick lookup
+            const fastestMap = new Map();
+            fastest.forEach(f => {
+                const key = f.champion + '_' + f.date;
+                fastestMap.set(key, f);
+            });
+
+            // Sort champions by date (oldest first) to determine edition
+            const sortedChampions = [...champions].sort((a, b) => {
+                if (a.date !== b.date) return a.date.localeCompare(b.date);
+                return a.timeStr.localeCompare(b.timeStr);
+            });
+
+            // Create edition map
+            const editionMap = new Map();
+            sortedChampions.forEach((c, idx) => {
+                editionMap.set(c.date + '_' + c.timeStr, idx + 1);
+            });
+
+            // Merge into competition records - one entry per competition
+            const competitionRecords = champions.map((c) => {
+                const fastestKey = c.name + '_' + c.date;
+                const fastestInfo = fastestMap.get(fastestKey);
+                const edition = editionMap.get(c.date + '_' + c.timeStr);
+
+                return {
+                    edition: edition,
+                    champion: c.name,
+                    championTime: c.time,
+                    championColor: c.color,
+                    fastestTime: fastestInfo ? fastestInfo.time : c.time,
+                    fastestPlayer: fastestInfo ? fastestInfo.name : c.name,
+                    fastestColor: fastestInfo ? fastestInfo.color : c.color,
+                    date: c.date,
+                    timeStr: c.timeStr
+                };
+            });
+
+            // Sort by date (oldest first)
+            competitionRecords.sort((a, b) => {
+                if (a.date !== b.date) return a.date.localeCompare(b.date);
+                return a.timeStr.localeCompare(b.timeStr);
+            });
+
+            const exportData = {
+                historicalTop10: records,
+                competitionRecords: competitionRecords,
+                exportDate: new Date().toISOString()
+            };
+            const dataStr = JSON.stringify(exportData, null, 2);
             const blob = new Blob([dataStr], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -1318,6 +1578,65 @@
             a.download = '排行榜备份_' + dateStr + '.json';
             a.click();
             URL.revokeObjectURL(url);
+        }
+
+        function getChampions() {
+            const data = localStorage.getItem('competitionChampions');
+            return data ? JSON.parse(data) : [];
+        }
+
+        function saveChampion(name, time, color) {
+            const champions = getChampions();
+            const now = new Date();
+            const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+
+            // New champion is the latest, so edition = champions.length + 1
+            const edition = champions.length + 1;
+
+            champions.unshift({
+                name: name,
+                time: time,
+                color: color,
+                date: dateStr,
+                timeStr: timeStr,
+                edition: edition
+            });
+
+            // Keep last 50 champions
+            if (champions.length > 50) {
+                champions.pop();
+            }
+
+            localStorage.setItem('competitionChampions', JSON.stringify(champions));
+        }
+
+        function getFastestRecords() {
+            const data = localStorage.getItem('competitionFastest');
+            return data ? JSON.parse(data) : [];
+        }
+
+        function saveFastestRecord(name, time, color, championName) {
+            const fastest = getFastestRecords();
+            const now = new Date();
+            const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+
+            fastest.unshift({
+                name: name,
+                time: time,
+                color: color,
+                champion: championName,
+                date: dateStr,
+                timeStr: timeStr
+            });
+
+            // Keep last 50 records
+            if (fastest.length > 50) {
+                fastest.pop();
+            }
+
+            localStorage.setItem('competitionFastest', JSON.stringify(fastest));
         }
 
         function importRecords() {
@@ -1330,16 +1649,67 @@
             const reader = new FileReader();
             reader.onload = function(e) {
                 try {
-                    const records = JSON.parse(e.target.result);
-                    if (Array.isArray(records)) {
-                        console.log('Importing records:', records);
-                        saveRecords(records);
-                        console.log('After save:', getRecords());
-                        renderLeaderboard();
-                        alert('导入成功！共' + records.length + '条记录');
-                    } else {
-                        alert('文件格式不正确');
+                    const data = JSON.parse(e.target.result);
+                    let importedRecords = 0;
+                    let importedChampions = 0;
+
+                    // New format: { historicalTop10: [...], competitionChampions: [...] }
+                    if (data.historicalTop10 && Array.isArray(data.historicalTop10)) {
+                        saveRecords(data.historicalTop10);
+                        importedRecords = data.historicalTop10.length;
+                    } else if (Array.isArray(data)) {
+                        // Old format: just array of records
+                        saveRecords(data);
+                        importedRecords = data.length;
                     }
+
+                    // Import champions if present
+                    if (data.competitionChampions && Array.isArray(data.competitionChampions)) {
+                        localStorage.setItem('competitionChampions', JSON.stringify(data.competitionChampions));
+                        importedChampions = data.competitionChampions.length;
+                    }
+
+                    // Handle new merged format or old separate formats
+                    let importedFastest = 0;
+                    if (data.competitionRecords && Array.isArray(data.competitionRecords)) {
+                        // New merged format: convert to separate storage
+                        const champions = data.competitionRecords.map(r => ({
+                            name: r.champion,
+                            time: r.championTime,
+                            color: r.championColor,
+                            date: r.date,
+                            timeStr: r.timeStr,
+                            edition: r.edition
+                        }));
+                        const fastest = data.competitionRecords.map(r => ({
+                            name: r.fastestPlayer,
+                            time: r.fastestTime,
+                            color: r.fastestColor,
+                            champion: r.champion,
+                            date: r.date,
+                            timeStr: r.timeStr
+                        }));
+                        localStorage.setItem('competitionChampions', JSON.stringify(champions));
+                        localStorage.setItem('competitionFastest', JSON.stringify(fastest));
+                        importedChampions = champions.length;
+                        importedFastest = fastest.length;
+                    } else {
+                        // Old separate format
+                        if (data.competitionChampions && Array.isArray(data.competitionChampions)) {
+                            localStorage.setItem('competitionChampions', JSON.stringify(data.competitionChampions));
+                            importedChampions = data.competitionChampions.length;
+                        }
+                        if (data.competitionFastest && Array.isArray(data.competitionFastest)) {
+                            localStorage.setItem('competitionFastest', JSON.stringify(data.competitionFastest));
+                            importedFastest = data.competitionFastest.length;
+                        }
+                    }
+
+                    renderLeaderboard();
+                    let msg = `导入成功！`;
+                    if (importedRecords > 0) msg += `排行榜记录 ${importedRecords} 条`;
+                    if (importedChampions > 0) msg += `，比赛 ${importedChampions} 届`;
+                    alert(msg);
                 } catch (err) {
                     alert('导入失败：' + err.message);
                 }
@@ -1389,6 +1759,772 @@
         document.querySelectorAll('.theme-btn').forEach(btn => {
             btn.addEventListener('click', () => setTheme(btn.dataset.theme));
         });
+
+        // ==================== COMPETITION MODE ====================
+
+        function showCompetitionMode() {
+            isCompetitionMode = true;
+            document.getElementById('competitionSetupDialog').classList.add('show');
+            document.getElementById('competitionBtn').style.display = 'none';
+            document.getElementById('championsBtn').style.display = 'none';
+            document.getElementById('backToTodayBtn').style.display = 'none';
+            document.getElementById('themeButtons').style.display = 'none';
+            document.getElementById('rightLeaderboardTitle').textContent = '游戏排行';
+            document.getElementById('restartBtn').style.display = 'none';
+            playerResults = [];
+            gameRoundResults = [];
+            window.lastRoundResults = undefined;
+        }
+
+        function showTodayRanking() {
+            isCompetitionMode = false;
+            document.getElementById('rightLeaderboardTitle').textContent = '今日排行';
+            document.getElementById('competitionBtn').style.display = 'block';
+            document.getElementById('championsBtn').style.display = 'block';
+            document.getElementById('backToTodayBtn').style.display = 'none';
+            document.getElementById('themeButtons').style.display = 'flex';
+            document.getElementById('restartBtn').style.display = 'block';
+            document.getElementById('currentPlayerBar').style.display = 'none';
+            clearGameMode();
+            init();
+            renderLeaderboard();
+        }
+
+        function showChampionsHistory() {
+            const champions = getChampions();
+            const fastest = getFastestRecords();
+            const listDiv = document.getElementById('championsList');
+
+            if (champions.length === 0) {
+                listDiv.innerHTML = '<p style="text-align:center;color:#a89070;padding:20px;grid-column:1/-1;">暂无冠军记录</p>';
+            } else {
+                // Sort oldest first (第一届), newest last
+                const sorted = [...champions].sort((a, b) => {
+                    if (a.date !== b.date) return a.date.localeCompare(b.date);
+                    return a.timeStr.localeCompare(b.timeStr);
+                });
+
+                // Find the fastest champion in history (smallest championTime)
+                const fastestChampion = sorted.reduce((min, c) => c.time < min.time ? c : min, sorted[0]);
+
+                // Build fastest map for quick lookup (key by champion name + date)
+                const fastestMap = new Map();
+                fastest.forEach(f => {
+                    const key = f.champion + '_' + f.date;
+                    fastestMap.set(key, f);
+                });
+
+                let html = '';
+                sorted.forEach((c, idx) => {
+                    // Use stored edition if available
+                    const edition = c.edition || (idx + 1);
+                    const key = c.name + '_' + c.date;
+                    const fastestRecord = fastestMap.get(key);
+
+                    // Champion is also the fastest in this competition (same person)
+                    const isFastestSamePerson = fastestRecord && fastestRecord.name === c.name;
+
+                    // This champion is the fastest in history (smallest championTime)
+                    const isFastestInHistory = c.time === fastestChampion.time && c.date === fastestChampion.date;
+
+                    // Determine fastest info to show
+                    let fastestInfo = '';
+                    if (fastestRecord && fastestRecord.name !== c.name) {
+                        fastestInfo = `<span style="color:#a89070;">最快${fastestRecord.time}秒(${fastestRecord.name})</span>`;
+                    } else if (fastestRecord && fastestRecord.name === c.name && fastestRecord.time < c.time) {
+                        fastestInfo = `<span style="color:#ffd700;">最快${fastestRecord.time}秒</span>`;
+                    } else if (fastestRecord && fastestRecord.name === c.name && fastestRecord.time === c.time) {
+                        fastestInfo = `<span style="color:#ffd700;">🏆本场最快</span>`;
+                    }
+
+                    // Determine border style: deep gold for fastest in history, light gold for same person, even lighter for others
+                    let borderStyle = '';
+                    if (isFastestInHistory) {
+                        borderStyle = 'border:3px solid #ffd700;background:rgba(255,215,0,0.2);';
+                    } else if (isFastestSamePerson) {
+                        borderStyle = 'border:2px solid #ffd700;background:rgba(255,215,0,0.1);';
+                    } else {
+                        borderStyle = 'border:1px solid rgba(255,215,0,0.4);background:rgba(255,215,0,0.05);';
+                    }
+
+                    const badge = isFastestInHistory ? '<span style="background:#ffd700;color:#000;font-size:10px;padding:2px 6px;border-radius:4px;margin-left:5px;">史上最快</span>' : '';
+
+                    html += `<div style="padding:10px;background:rgba(0,0,0,0.2);border-radius:8px;${borderStyle}">
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <span style="font-size:16px;font-weight:bold;color:#ffd700;">第${edition}届</span>
+                            <span style="font-size:16px;">👑</span>
+                            <span class="player-icon" style="background:${c.color};box-shadow:0 0 6px ${c.color};width:20px;height:20px;"></span>
+                            <span style="font-size:14px;font-weight:bold;color:#ffd700;">${c.name}</span>
+                            ${badge}
+                        </div>
+                        <div style="margin-top:6px;font-size:12px;color:#f4e4c1;">
+                            <span>冠军: <strong style="color:#ffd700;">${c.time}秒</strong></span>
+                            ${fastestInfo ? '<br>' + fastestInfo : ''}
+                            <div style="color:#a89070;margin-top:4px;">${c.date} ${c.timeStr}</div>
+                        </div>
+                    </div>`;
+                });
+                listDiv.innerHTML = html;
+            }
+
+            document.getElementById('championsDialog').classList.add('show');
+        }
+
+        function closeChampionsDialog() {
+            document.getElementById('championsDialog').classList.remove('show');
+        }
+
+        function clearGameMode() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            document.getElementById('competitionSetupDialog').classList.remove('show');
+            document.getElementById('playerRegDialog').classList.remove('show');
+            document.getElementById('roundResultDialog').classList.remove('show');
+            document.getElementById('eliminationDialog').classList.remove('show');
+            document.getElementById('championDialog').classList.remove('show');
+            document.getElementById('saveDialog').classList.remove('show');
+            document.getElementById('currentPlayerBar').style.display = 'none';
+        }
+
+        function startPlayerRegistration() {
+            const count = parseInt(document.getElementById('playerCountInput').value);
+            if (count < 1 || count > 10 || isNaN(count)) {
+                alert('请输入1-10之间的数字');
+                return;
+            }
+
+            competitionPlayers = [];
+            currentRound = 1;
+            currentPlayerIndex = 0;
+            isFirstRound = true;
+            playerResults = [];
+
+            // Create players with default values
+            for (let i = 0; i < count; i++) {
+                competitionPlayers.push({ name: '', color: colors[i % colors.length], time: null, eliminated: false });
+            }
+
+            document.getElementById('competitionSetupDialog').classList.remove('show');
+            document.getElementById('backToTodayBtn').style.display = 'block';
+            document.getElementById('regTotalPlayers').textContent = count;
+            currentPlayerIndex = 0;
+            showPlayerRegistration();
+        }
+
+        function showPlayerRegistration() {
+            document.getElementById('regPlayerNum').textContent = currentPlayerIndex + 1;
+
+            // Reset color selection
+            const colorInputs = document.querySelectorAll('input[name="regPlayerColor"]');
+            colorInputs.forEach((input, i) => {
+                input.checked = i === (currentPlayerIndex % colors.length);
+            });
+
+            // Set default name based on selected color
+            updateRegDefaultName();
+
+            document.getElementById('playerRegDialog').classList.add('show');
+        }
+
+        function updateRegDefaultName() {
+            const selectedColor = document.querySelector('input[name="regPlayerColor"]:checked')?.value || colors[0];
+            const colorNames = {
+                '#b71c1c': '红色',
+                '#e65100': '橙色',
+                '#f57f17': '黄色',
+                '#1b5e20': '绿色',
+                '#006064': '青色',
+                '#0d47a1': '蓝色',
+                '#4a148c': '紫色',
+                '#bf9a6a': '棕色'
+            };
+            const colorPrefix = colorNames[selectedColor] || '选手';
+            document.getElementById('regPlayerName').value = colorPrefix + getRandomName();
+        }
+
+        function confirmPlayerRegistration() {
+            const color = document.querySelector('input[name="regPlayerColor"]:checked').value;
+            const name = document.getElementById('regPlayerName').value.trim() || getRandomName();
+
+            competitionPlayers[currentPlayerIndex].name = name;
+            competitionPlayers[currentPlayerIndex].color = color;
+
+            currentPlayerIndex++;
+
+            if (currentPlayerIndex < competitionPlayers.length) {
+                showPlayerRegistration();
+            } else {
+                // All players registered, show order dialog first
+                document.getElementById('playerRegDialog').classList.remove('show');
+                currentRound = 1;
+                currentPlayerIndex = 0;
+                playerResults = [];
+                isFirstRound = true;
+                showPlayerOrderDialog(competitionPlayers);
+            }
+        }
+
+        function startCompetitionRound() {
+            // Filter active players (not eliminated)
+            let activePlayers = competitionPlayers.filter(p => !p.eliminated);
+
+            // Use displayOrder if available (set by confirmPlayerOrder or confirmElimination)
+            if (activePlayers.some(p => typeof p.displayOrder === 'number')) {
+                activePlayers.sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+            } else if (!isFirstRound && playerResults.length > 0) {
+                // Sort by previous round time (worse times go first)
+                activePlayers.sort((a, b) => {
+                    const timeA = playerResults.find(r => r.name === a.name)?.time || 99999;
+                    const timeB = playerResults.find(r => r.name === b.name)?.time || 99999;
+                    return timeB - timeA; // Higher time (worse) = lower index
+                });
+            }
+
+            // Start first player in this round
+            startCurrentPlayer(activePlayers);
+        }
+
+        function refreshCompetitionGrid() {
+            const grid = document.getElementById('grid');
+            grid.innerHTML = '';
+
+            const numbers = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+                                     11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+                                     21, 22, 23, 24, 25]);
+
+            numbers.forEach(num => {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.dataset.num = num;
+                setCellColor(cell, num);
+                grid.appendChild(cell);
+            });
+
+            // Reset game state
+            current = 1;
+            startTime = 0;
+            document.getElementById('message').textContent = '';
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function startCurrentPlayer(activePlayers) {
+            if (currentPlayerIndex >= activePlayers.length) {
+                // All players in this round have finished
+                currentPlayerIndex = 0;
+                endRound(activePlayers);
+                return;
+            }
+
+            // Sort activePlayers by current round time (slowest first)
+            // Unfinished players at the end, maintaining original relative order
+            const sortedActivePlayers = [...activePlayers].sort((a, b) => {
+                const timeA = playerResults.find(r => r.name === a.name)?.time || 99999;
+                const timeB = playerResults.find(r => r.name === b.name)?.time || 99999;
+                if (timeA === 99999 && timeB === 99999) {
+                    // Both unfinished - maintain original array order
+                    return 0;
+                }
+                if (timeA === 99999) return 1;  // A not finished, goes after B
+                if (timeB === 99999) return -1; // B not finished, goes after A
+                return timeB - timeA; // Both finished - descending (slowest first)
+            });
+
+            // Store sorted list globally for competitionHandleClick to use
+            window.sortedActivePlayers = sortedActivePlayers;
+
+            // Get current player from SORTED order
+            const player = sortedActivePlayers[currentPlayerIndex];
+
+            // Show current player bar
+            document.getElementById('currentPlayerBar').style.display = 'block';
+            document.getElementById('currentPlayerText').innerHTML = `
+                <span class="player-icon" style="background:${player.color};box-shadow:0 0 10px ${player.color};width:20px;height:20px;display:inline-block;border-radius:50%;vertical-align:middle;margin-right:10px;"></span>
+                <strong>${player.name}</strong> (第 ${currentPlayerIndex + 1}/${activePlayers.length} 位)
+            `;
+
+            // Update game UI
+            document.getElementById('info').textContent = `第 ${currentRound} 轮 | 目标: 按顺序点击 1 → 25`;
+
+            // Clear and init the grid
+            current = 1;
+            startTime = 0;
+            document.getElementById('message').textContent = '';
+
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+
+            const grid = document.getElementById('grid');
+            grid.innerHTML = '';
+
+            const numbers = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+                                     11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+                                     21, 22, 23, 24, 25]);
+
+            numbers.forEach(num => {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.dataset.num = num;
+                setCellColor(cell, num);
+                grid.appendChild(cell);
+            });
+
+            // Mark current player in game ranking (pass sorted order)
+            renderGameRanking(sortedActivePlayers, player ? player.name : '');
+        }
+
+        function renderGameRanking(activePlayers, currentPlayerName) {
+            const todayList = document.getElementById('todayLeaderboard');
+
+            // Build map of all historical results per player
+            const allResultsMap = {};
+            gameRoundResults.forEach(round => {
+                round.players.forEach(p => {
+                    if (!allResultsMap[p.name]) allResultsMap[p.name] = [];
+                    allResultsMap[p.name].push({ round: round.round, time: p.time });
+                });
+            });
+
+            // Add current round results
+            playerResults.forEach(p => {
+                if (!allResultsMap[p.name]) allResultsMap[p.name] = [];
+                allResultsMap[p.name].push({ round: currentRound, time: p.time });
+            });
+
+            // Sort players by current round time (fast to slow), unfinished at end
+            const sortedPlayers = [...activePlayers].sort((a, b) => {
+                const timeA = playerResults.find(r => r.name === a.name)?.time || 99999;
+                const timeB = playerResults.find(r => r.name === b.name)?.time || 99999;
+                if (timeA === 99999 && timeB === 99999) return 0;
+                if (timeA === 99999) return 1;
+                if (timeB === 99999) return -1;
+                return timeA - timeB;
+            });
+
+            let html = '';
+            sortedPlayers.forEach((player, idx) => {
+                const isCurrent = player.name === currentPlayerName;
+                const result = playerResults.find(r => r.name === player.name);
+                const timeStr = result ? result.time + 's' : '-';
+                const extraClass = isCurrent ? ' style="background:rgba(255,215,0,0.3);border:1px solid #ffd700;"' : '';
+
+                // Build history string (exclude current round)
+                const history = (allResultsMap[player.name] || []).filter(h => h.round < currentRound);
+                const historyStr = history.map(h => `R${h.round}:${h.time}s`).join(' ') || '';
+
+                html += `<li${extraClass} style="padding:12px 8px;min-height:50px;">
+                    <span class="rank">${idx + 1}</span>
+                    <span class="player-icon" style="background:${player.color};box-shadow:0 0 6px ${player.color}"></span>
+                    <span class="record-name" style="flex:1;min-width:0;">
+                        <div>${player.name}${isCurrent ? ' ←' : ''}</div>
+                        ${historyStr ? `<div style="font-size:10px;color:#a89070;margin-top:2px;">${historyStr}</div>` : ''}
+                    </span>
+                    <span class="record-time" style="min-width:45px;">${timeStr}</span>
+                </li>`;
+            });
+
+            // Find fastest record in this competition
+            let fastestTime = null;
+            let fastestPlayer = '';
+            let fastestColor = '';
+            Object.keys(allResultsMap).forEach(name => {
+                const player = competitionPlayers.find(p => p.name === name);
+                allResultsMap[name].forEach(r => {
+                    if (!fastestTime || r.time < fastestTime) {
+                        fastestTime = r.time;
+                        fastestPlayer = name;
+                        fastestColor = player?.color || '#ffd700';
+                    }
+                });
+            });
+
+            if (fastestTime) {
+                html += `<li style="background:rgba(255,215,0,0.15);border:1px solid #ffd700;padding:10px 8px;text-align:center;">
+                    <span style="color:#ffd700;font-size:12px;">🏆 本场最快</span>
+                    <span class="player-icon" style="background:${fastestColor};box-shadow:0 0 6px ${fastestColor};margin:0 5px;"></span>
+                    <span style="color:#ffd700;font-weight:bold;">${fastestPlayer}</span>
+                    <span style="color:#ffd700;">${fastestTime}s</span>
+                </li>`;
+            }
+
+            todayList.innerHTML = html;
+        }
+
+        function competitionHandleClick(e) {
+            const cell = e.target.closest('.cell');
+            if (!cell) return;
+            e.stopPropagation();
+
+            const activePlayers = competitionPlayers.filter(p => !p.eliminated);
+            const player = (window.sortedActivePlayers || activePlayers)[currentPlayerIndex];
+
+            if (!startTime) {
+                startTime = Date.now();
+                timerInterval = setInterval(updateTimer, 10);
+            }
+
+            const num = parseInt(cell.dataset.num);
+
+            if (num === current) {
+                current++;
+
+                if (current > 25) {
+                    clearInterval(timerInterval);
+                    finalElapsed = ((Date.now() - startTime) / 1000).toFixed(2);
+                    document.getElementById('message').textContent = `恭喜！用时: ${finalElapsed} 秒`;
+                    document.getElementById('info').textContent = '已完成！';
+
+                    // Record this player's result
+                    player.time = parseFloat(finalElapsed);
+                    if (!playerResults.find(r => r.name === player.name)) {
+                        playerResults.push({ name: player.name, color: player.color, time: parseFloat(finalElapsed) });
+                    }
+
+                    // Check and update historical top 10 in real-time
+                    const result = addRecordIfTopTen(player.name, parseFloat(finalElapsed), player.color);
+                    if (result.rank >= 0 && result.rank < 10) {
+                        setTimeout(() => {
+                            triggerConfetti();
+                            alert(`恭喜 ${player.name}！以 ${finalElapsed} 秒的成绩进入历史排名第 ${result.rank + 1} 位！`);
+                        }, 100);
+                    }
+
+                    // Show round result dialog
+                    document.getElementById('roundResultTitle').textContent = `第 ${currentRound} 轮结束`;
+                    document.getElementById('roundPlayerTime').textContent = finalElapsed;
+                    document.getElementById('roundPlayerInfo').innerHTML = `
+                        <span class="player-icon" style="background:${player.color};box-shadow:0 0 6px ${player.color};width:16px;height:16px;display:inline-block;border-radius:50%;vertical-align:middle;margin-right:5px;"></span>
+                        ${player.name}
+                    `;
+
+                    // Build order list
+                    let orderHtml = '<div class="player-order-list">';
+                    activePlayers.forEach((p, idx) => {
+                        const result = playerResults.find(r => r.name === p.name);
+                        const isCurrent = idx === currentPlayerIndex;
+                        orderHtml += `<div class="player-order-item${isCurrent ? ' current' : ''}">
+                            <span class="rank">${idx + 1}</span>
+                            <span class="player-icon" style="background:${p.color};box-shadow:0 0 4px ${p.color};width:12px;height:12px;display:inline-block;border-radius:50%;"></span>
+                            <span class="record-name">${p.name}</span>
+                            <span class="record-time">${result ? result.time + 's' : '-'}</span>
+                        </div>`;
+                    });
+                    orderHtml += '</div>';
+                    document.getElementById('roundResultMessage').innerHTML = orderHtml;
+
+                    document.getElementById('roundResultDialog').classList.add('show');
+                }
+            } else {
+                cell.classList.add('wrong');
+                setTimeout(() => cell.classList.remove('wrong'), 300);
+            }
+        }
+
+        function roundResultRestart() {
+            document.getElementById('roundResultDialog').classList.remove('show');
+            const activePlayers = competitionPlayers.filter(p => !p.eliminated);
+
+            // Find the player who just finished (currentPlayerIndex points to sorted array)
+            const sortedActivePlayers = [...activePlayers].sort((a, b) => {
+                const timeA = playerResults.find(r => r.name === a.name)?.time || 99999;
+                const timeB = playerResults.find(r => r.name === b.name)?.time || 99999;
+                if (timeA === 99999 && timeB === 99999) return 0;
+                if (timeA === 99999) return 1;
+                if (timeB === 99999) return -1;
+                return timeB - timeA;
+            });
+
+            const finishedPlayer = sortedActivePlayers[currentPlayerIndex];
+            const prevIndex = playerResults.findIndex(r => r.name === finishedPlayer.name);
+            if (prevIndex >= 0) {
+                playerResults.splice(prevIndex, 1);
+            }
+
+            startCurrentPlayer(activePlayers);
+        }
+
+        function roundResultConfirm() {
+            document.getElementById('roundResultDialog').classList.remove('show');
+            const activePlayers = competitionPlayers.filter(p => !p.eliminated);
+            currentPlayerIndex++;
+            startCurrentPlayer(activePlayers);
+        }
+
+        function endRound(activePlayers) {
+            // Save round results
+            gameRoundResults.push({
+                round: currentRound,
+                players: JSON.parse(JSON.stringify(playerResults))
+            });
+
+            // Check if only 1 player left (champion)
+            if (activePlayers.length === 1) {
+                showChampion(activePlayers[0]);
+                return;
+            }
+
+            // Show elimination dialog
+            const maxElim = activePlayers.length - 1;
+            document.getElementById('currentPlayers').textContent = activePlayers.length;
+            document.getElementById('maxElimination').textContent = maxElim;
+            document.getElementById('eliminationInput').value = 1;
+            document.getElementById('eliminationInput').max = maxElim;
+            pendingElimination = 0;
+            document.getElementById('eliminationDialog').classList.add('show');
+        }
+
+        function confirmElimination() {
+            const elim = parseInt(document.getElementById('eliminationInput').value);
+            const activePlayers = competitionPlayers.filter(p => !p.eliminated);
+            const maxElim = activePlayers.length - 1;
+
+            if (elim < 1 || elim > maxElim || isNaN(elim)) {
+                alert(`请输入1到${maxElim}之间的数字`);
+                return;
+            }
+
+            pendingElimination = elim;
+            document.getElementById('eliminationDialog').classList.remove('show');
+
+            // Sort players by time (best to worst)
+            const sortedResults = [...playerResults].sort((a, b) => a.time - b.time);
+
+            // Eliminate the slowest (last ones in sorted order)
+            const eliminated = sortedResults.slice(-elim);
+
+            // Mark eliminated players
+            eliminated.forEach(e => {
+                const player = competitionPlayers.find(p => p.name === e.name);
+                if (player) player.eliminated = true;
+            });
+
+            // Check if we have a champion (only 1 left)
+            const remaining = competitionPlayers.filter(p => !p.eliminated);
+            if (remaining.length === 1) {
+                showChampion(remaining[0]);
+                return;
+            }
+
+            // Save results for next round's ordering before clearing
+            window.lastRoundResults = [...playerResults];
+            const lastRound = currentRound;
+
+            // Start next round
+            isFirstRound = false;
+            currentRound++;
+            currentPlayerIndex = 0;
+            playerResults = []; // Reset for new round
+
+            // Pre-sort remaining players by last round times for display order
+            remaining.sort((a, b) => {
+                const timeA = lastRoundResults.find(r => r.name === a.name)?.time || 99999;
+                const timeB = lastRoundResults.find(r => r.name === b.name)?.time || 99999;
+                return timeB - timeA; // Higher time (worse) = lower index (goes first)
+            });
+
+            // Update displayOrder for each remaining player
+            remaining.forEach((p, i) => p.displayOrder = i);
+
+            // Show player order dialog instead of starting immediately
+            showPlayerOrderDialog(remaining);
+        }
+
+        function showPlayerOrderDialog(players) {
+            // Clear displayOrder from previous round
+            competitionPlayers.forEach(p => delete p.displayOrder);
+
+            // Store players for this round
+            window.currentRoundPlayers = [...players];
+
+            // Render previous round results on the right side for reference
+            if (window.lastRoundResults && window.lastRoundResults.length > 0) {
+                renderCurrentRoundRanking(window.lastRoundResults);
+            }
+
+            document.getElementById('playerOrderTitle').textContent = `第 ${currentRound} 轮出场顺序`;
+            renderPlayerOrderList();
+
+            document.getElementById('playerOrderDialog').classList.add('show');
+        }
+
+        function renderCurrentRoundRanking(roundResults) {
+            const todayList = document.getElementById('todayLeaderboard');
+            const medals = ['🥇', '🥈', '🥉'];
+
+            // Sort by time (fast to slow)
+            const sortedResults = [...roundResults].sort((a, b) => a.time - b.time);
+            const roundNum = currentRound - 1; // Show previous round number
+
+            let html = `<h2 style="text-align:center;color:#ffd700;margin-bottom:15px;">第 ${roundNum} 轮成绩</h2>`;
+
+            sortedResults.forEach((player, idx) => {
+                const p = competitionPlayers.find(cp => cp.name === player.name);
+                const color = p?.color || player.color || '#ffd700';
+
+                html += `<li style="padding:12px 8px;min-height:50px;">
+                    <span class="rank">${idx + 1}</span>
+                    <span class="player-icon" style="background:${color};box-shadow:0 0 6px ${color}"></span>
+                    <span class="record-name" style="flex:1;">${player.name}</span>
+                    <span class="record-time" style="min-width:45px;">${player.time}s</span>
+                </li>`;
+            });
+
+            todayList.innerHTML = html;
+        }
+
+        function renderPlayerOrderList() {
+            const list = document.getElementById('playerOrderList');
+            let html = '';
+            window.currentRoundPlayers.forEach((player, idx) => {
+                const result = playerResults.find(r => r.name === player.name);
+                html += `<div class="player-order-item" style="cursor:pointer;${idx === 0 ? 'background:rgba(255,215,0,0.3);border:1px solid #ffd700;' : ''}" onclick="togglePlayerPosition(${idx})">
+                    <span class="rank" style="font-size:18px;">${idx + 1}</span>
+                    <span class="player-icon" style="background:${player.color};box-shadow:0 0 6px ${player.color};width:20px;height:20px;"></span>
+                    <span class="record-name" style="flex:1;">${player.name}</span>
+                    <span class="record-time">${result ? result.time + 's' : '-'}</span>
+                </div>`;
+            });
+            list.innerHTML = html;
+        }
+
+        function shufflePlayerOrder() {
+            // Fisher-Yates shuffle
+            for (let i = window.currentRoundPlayers.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [window.currentRoundPlayers[i], window.currentRoundPlayers[j]] = [window.currentRoundPlayers[j], window.currentRoundPlayers[i]];
+            }
+            // Update displayOrder
+            window.currentRoundPlayers.forEach((p, i) => p.displayOrder = i);
+            renderPlayerOrderList();
+        }
+
+        function togglePlayerPosition(idx) {
+            // Move selected player up one position
+            if (idx > 0) {
+                [window.currentRoundPlayers[idx], window.currentRoundPlayers[idx - 1]] = [window.currentRoundPlayers[idx - 1], window.currentRoundPlayers[idx]];
+                window.currentRoundPlayers.forEach((p, i) => p.displayOrder = i);
+                renderPlayerOrderList();
+            }
+        }
+
+        function confirmPlayerOrder() {
+            document.getElementById('playerOrderDialog').classList.remove('show');
+            // Copy the ordered players back to competitionPlayers displayOrder
+            window.currentRoundPlayers.forEach((p, i) => {
+                const cp = competitionPlayers.find(c => c.name === p.name);
+                if (cp) cp.displayOrder = i;
+            });
+            startCompetitionRound();
+        }
+
+        function showChampion(champion) {
+            // Check if champion made it to historical top 10 and save record
+            const isTopTen = addRecordIfTopTen(champion.name, champion.time, champion.color);
+            const rank = isTopTen.rank;
+
+            // Save champion record
+            saveChampion(champion.name, champion.time, champion.color);
+
+            // Find fastest record from this competition
+            let fastestTime = champion.time;
+            let fastestPlayer = champion.name;
+            let fastestColor = champion.color;
+
+            // Also find champion's personal fastest time
+            let championPersonalFastest = champion.time;
+
+            // Check all rounds' results
+            gameRoundResults.forEach(round => {
+                round.players.forEach(p => {
+                    if (p.time < fastestTime) {
+                        fastestTime = p.time;
+                        fastestPlayer = p.name;
+                        fastestColor = p.color;
+                    }
+                    if (p.name === champion.name && p.time < championPersonalFastest) {
+                        championPersonalFastest = p.time;
+                    }
+                });
+            });
+
+            // Save fastest competition record
+            saveFastestRecord(fastestPlayer, fastestTime, fastestColor, champion.name);
+
+            document.getElementById('championDisplay').innerHTML = `
+                <div class="champion-card">
+                    <div class="champion-icon" style="background:${champion.color};"></div>
+                    <div class="champion-name">${champion.name}</div>
+                    <div class="champion-time">用时: ${champion.time} 秒</div>
+                    ${fastestPlayer !== champion.name ? `<div style="margin-top:8px;font-size:14px;color:#a89070;">本场最快: ${fastestPlayer} (${fastestTime}秒)</div>` : ''}
+                    ${fastestPlayer === champion.name && championPersonalFastest < champion.time ? `<div style="margin-top:8px;font-size:14px;color:#a89070;">个人最快: ${championPersonalFastest}秒</div>` : ''}
+                    ${rank >= 0 ? `<div style="margin-top:10px;color:#ffd700;">历史排名第 ${rank + 1} 位！</div>` : ''}
+                </div>
+            `;
+
+            document.getElementById('currentPlayerBar').style.display = 'none';
+            document.getElementById('championDialog').classList.add('show');
+
+            if (rank >= 0 && rank < 10) {
+                setTimeout(() => triggerConfetti(), 300);
+            }
+        }
+
+        function addRecordIfTopTen(name, time, color) {
+            const records = getRecords();
+            const today = new Date();
+            const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+            // Check if this exact record already exists (avoid duplicates)
+            const exists = records.some(r => r.name === name && r.time === time && r.date === todayStr);
+            if (!exists) {
+                records.push({
+                    name: name,
+                    time: time,
+                    date: todayStr,
+                    color: color
+                });
+            }
+
+            records.sort((a, b) => a.time - b.time);
+
+            const rank = records.findIndex(r => r.time === time && r.name === name && r.date === todayStr);
+
+            // Keep all records (no limit for now)
+            saveRecords(records);
+
+            // Update historical leaderboard immediately
+            renderLeaderboard();
+
+            return { rank: rank };
+        }
+
+        function newCompetition() {
+            document.getElementById('championDialog').classList.remove('show');
+            document.getElementById('competitionSetupDialog').classList.add('show');
+            document.getElementById('championsBtn').style.display = 'none';
+            competitionPlayers = [];
+            playerResults = [];
+            gameRoundResults = [];
+            currentRound = 1;
+            currentPlayerIndex = 0;
+            isFirstRound = true;
+        }
+
+        function closeChampionDialog() {
+            document.getElementById('championDialog').classList.remove('show');
+            document.getElementById('competitionBtn').style.display = 'block';
+            document.getElementById('championsBtn').style.display = 'block';
+            document.getElementById('restartBtn').style.display = 'block';
+            clearGameMode();
+            init();
+            renderLeaderboard();
+        }
 
         initTheme();
         renderLeaderboard();
